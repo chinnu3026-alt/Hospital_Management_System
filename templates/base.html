@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}HealthCare+ Hospital Management{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="app-layout">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <aside id="sidebar" class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">✚</div>
+            <div class="brand-text">
+                <h2>HealthCare<span>+</span></h2>
+                <p>Hospital Admin Suite</p>
+            </div>
+        </div>
+
+        <p class="sidebar-label">Navigation</p>
+
+        <nav class="sidebar-nav">
+            <a href="{{ url_for('dashboard') }}"
+               class="nav-link {% if request.path == '/' %}active{% endif %}">
+                <span class="nav-icon">🏥</span>
+                <span>Dashboard</span>
+            </a>
+            <a href="{{ url_for('patients') }}"
+               class="nav-link {% if request.path.startswith('/patients') %}active{% endif %}">
+                <span class="nav-icon">👥</span>
+                <span>Patients</span>
+            </a>
+            <a href="{{ url_for('doctors') }}"
+               class="nav-link {% if request.path.startswith('/doctors') %}active{% endif %}">
+                <span class="nav-icon">🩺</span>
+                <span>Doctors</span>
+            </a>
+            <a href="{{ url_for('appointments') }}"
+               class="nav-link {% if request.path.startswith('/appointments') %}active{% endif %}">
+                <span class="nav-icon">📅</span>
+                <span>Appointments</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <strong>{{ session.get('full_name', 'Administrator') }}</strong>
+                <span>{{ session.get('role', 'Admin') }} • Connected to MySQL</span>
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout-btn">
+                <span>↪</span> Logout
+            </a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button id="menuToggle" class="menu-toggle" type="button" aria-label="Toggle menu">☰</button>
+                <div>
+                    <h1>{% block heading %}Dashboard{% endblock %}</h1>
+                    <p class="topbar-subtitle">{% block subheading %}Hospital Management Portal{% endblock %}</p>
+                </div>
+            </div>
+            <div class="topbar-badge">
+                <span class="status-dot"></span>
+                <span>{{ session.get('username', 'admin') }} • Online</span>
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-container">
+                    {% for category, message in messages %}
+                        <div class="alert {{ category }}" data-auto-dismiss="true">
+                            <span>{{ message }}</span>
+                            <button type="button" class="alert-close" aria-label="Close alert">&times;</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+
+        <footer class="footer">
+            &copy; 2026 HealthCare+ Hospital Management System • Powered by Flask &amp; MySQL
+        </footer>
+    </main>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

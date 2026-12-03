@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+
+{% block title %}Appointment Management | HealthCare+{% endblock %}
+{% block heading %}Appointment Management{% endblock %}
+{% block subheading %}Book appointments, prevent schedule conflicts, and manage visit status{% endblock %}
+
+{% block content %}
+<section class="card" id="book-appointment">
+    <div class="card-header">
+        <div>
+            <h2>Book New Appointment</h2>
+            <p>Schedule a visit between a registered patient and doctor</p>
+        </div>
+        <span class="badge badge-cyan">{{ appointments|length }} Total Appointments</span>
+    </div>
+
+    {% if not patients or not doctors %}
+        <div class="alert error" style="margin-bottom: 16px;">
+            <span>
+                {% if not patients and not doctors %}
+                    Please register at least one patient and one doctor before booking an appointment.
+                {% elif not patients %}
+                    Please <a href="{{ url_for('patients') }}">add a patient</a> before booking an appointment.
+                {% else %}
+                    Please <a href="{{ url_for('doctors') }}">add a doctor</a> before booking an appointment.
+                {% endif %}
+            </span>
+        </div>
+    {% endif %}
+
+    <form action="{{ url_for('appointments') }}" method="POST" class="form-grid" data-validate="appointment">
+        <div class="form-group">
+            <label for="aPatient">Select Patient <span class="required-mark">*</span></label>
+            <select id="aPatient" name="patient_id" class="form-control" required>
+                <option value="">Choose patient</option>
+                {% for p in patients %}
+                    <option value="{{ p.patient_id }}"
+                        {% if form_data.get('patient_id')|string == p.patient_id|string %}selected{% endif %}>
+                        {{ p.name }} ({{ p.phone }})
+                    </option>
+                {% endfor %}
+            </select>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="aDoctor">Select Doctor <span class="required-mark">*</span></label>
+            <select id="aDoctor" name="doctor_id" class="form-control" required>
+                <option value="">Choose doctor</option>
+                {% for d in doctors %}
+                    <option value="{{ d.doctor_id }}"
+                        {% if form_data.get('doctor_id')|string == d.doctor_id|string %}selected{% endif %}>
+                        {{ d.name }} — {{ d.specialization }}
+                    </option>
+                {% endfor %}
+            </select>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="newAppointmentDate">Appointment Date <span class="required-mark">*</span></label>
+            <input type="date" id="newAppointmentDate" name="appointment_date"
+                   class="form-control" min="{{ today }}"
+                   value="{{ form_data.get('appointment_date', today) }}" required>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="aTime">Appointment Time <span class="required-mark">*</span></label>
+            <input type="time" id="aTime" name="appointment_time"
+                   class="form-control"
+                   value="{{ form_data.get('appointment_time', '')[:5] }}" required>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="aStatus">Initial Status</label>
+            <select id="aStatus" name="status" class="form-control">
+                {% for s in ['Scheduled', 'Confirmed'] %}
+                    <option value="{{ s }}" {% if form_data.get('status', 'Scheduled') == s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+            </select>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="aReason">Reason / Visit Notes</label>
+            <input type="text" id="aReason" name="reason" class="form-control"
+                   value="{{ form_data.get('reason', '') }}"
+                   placeholder="e.g. Follow-up checkup">
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-actions">
+            <button type="reset" class="btn btn-outline">Clear</button>
+            <button type="submit" class="btn btn-primary">+ Book Appointment</button>
+        </div>
+    </form>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2>Appointment Schedule</h2>
+            <p>View details, reschedule, update status, or cancel appointments</p>
+        </div>
+    </div>
+
+    <form method="GET" action="{{ url_for('appointments') }}" class="toolbar">
+        <input type="search" id="appointmentLiveSearch" name="search"
+               value="{{ search }}" class="form-control search-input"
+               placeholder="Search by patient, doctor, department, or reason...">
+
+        <select name="status" class="form-control filter-select" onchange="this.form.submit()">
+            <option value="">All Statuses</option>
+            {% for s in ['Scheduled', 'Confirmed', 'Completed', 'Cancelled'] %}
+                <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn btn-primary">Filter</button>
+        {% if search or status_filter %}
+            <a href="{{ url_for('appointments') }}" class="btn btn-outline">Reset</a>
+        {% endif %}
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Patient</th>
+                    <th>Doctor</th>
+                    <th>Department</th>
+                    <th>Date &amp; Time</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="appointmentTableBody">
+                {% for a in appointments %}
+                <tr data-search-row="true">
+                    <td><strong>#{{ a.appointment_id }}</strong></td>
+                    <td>{{ a.patient_name }}</td>
+                    <td>{{ a.doctor_name }}</td>
+                    <td><span class="badge badge-cyan">{{ a.specialization }}</span></td>
+                    <td>{{ a.date_iso }}<br><small style="color:#64748b;">{{ a.time_display }}</small></td>
+                    <td><span class="badge badge-{{ a.status|lower }}">{{ a.status }}</span></td>
+                    <td>
+                        <div class="actions-cell">
+                            <button type="button"
+                                    class="btn btn-sm btn-view btn-view-appointment"
+                                    data-id="{{ a.appointment_id }}"
+                                    data-patient-name="{{ a.patient_name }}"
+                                    data-doctor-name="{{ a.doctor_name }}"
+                                    data-specialization="{{ a.specialization }}"
+                                    data-date="{{ a.date_iso }}"
+                                    data-time-display="{{ a.time_display }}"
+                                    data-status="{{ a.status }}"
+                                    data-reason="{{ a.reason or '' }}">
+                                View
+                            </button>
+                            <button type="button"
+                                    class="btn btn-sm btn-edit btn-edit-appointment"
+                                    data-id="{{ a.appointment_id }}"
+                                    data-patient-id="{{ a.patient_id }}"
+                                    data-doctor-id="{{ a.doctor_id }}"
+                                    data-date="{{ a.date_iso }}"
+                                    data-time24="{{ a.time_24 }}"
+                                    data-status="{{ a.status }}"
+                                    data-reason="{{ a.reason or '' }}">
+                                Edit
+                            </button>
+                            {% if a.status in ['Scheduled', 'Confirmed'] %}
+                                <form action="{{ url_for('update_appointment_status', appointment_id=a.appointment_id, status='Completed') }}"
+                                      method="POST" class="inline-form">
+                                    <button type="submit" class="btn btn-sm btn-success" title="Mark Completed">Complete</button>
+                                </form>
+                            {% endif %}
+                            <form action="{{ url_for('delete_appointment', appointment_id=a.appointment_id) }}"
+                                  method="POST" class="inline-form"
+                                  onsubmit="return confirm('Delete appointment #{{ a.appointment_id }}?');">
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+                <tr id="appointmentEmptyRow" {% if appointments %}style="display:none;"{% endif %}>
+                    <td colspan="7" class="empty-state">No appointments found.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- VIEW APPOINTMENT MODAL -->
+<div id="viewAppointmentModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="viewApptTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="viewApptTitle">Appointment Details</h3>
+            <button type="button" class="modal-close" data-close-modal="viewAppointmentModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="detail-grid">
+                <div class="detail-box"><span>Appointment ID</span><strong id="vaId"></strong></div>
+                <div class="detail-box"><span>Status</span><strong id="vaStatus"></strong></div>
+                <div class="detail-box"><span>Patient</span><strong id="vaPatient"></strong></div>
+                <div class="detail-box"><span>Doctor</span><strong id="vaDoctor"></strong></div>
+                <div class="detail-box"><span>Date</span><strong id="vaDate"></strong></div>
+                <div class="detail-box"><span>Time</span><strong id="vaTime"></strong></div>
+                <div class="detail-box full"><span>Reason / Notes</span><strong id="vaReason"></strong></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" data-close-modal="viewAppointmentModal">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT APPOINTMENT MODAL -->
+<div id="editAppointmentModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editApptTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="editApptTitle">Edit / Reschedule Appointment</h3>
+            <button type="button" class="modal-close" data-close-modal="editAppointmentModal">&times;</button>
+        </div>
+        <form id="editAppointmentForm" method="POST" data-validate="appointment-edit">
+            <div class="modal-body">
+                <div class="form-grid form-grid-2">
+                    <div class="form-group">
+                        <label for="eaPatient">Patient <span class="required-mark">*</span></label>
+                        <select id="eaPatient" name="patient_id" class="form-control" required>
+                            {% for p in patients %}
+                                <option value="{{ p.patient_id }}">{{ p.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="eaDoctor">Doctor <span class="required-mark">*</span></label>
+                        <select id="eaDoctor" name="doctor_id" class="form-control" required>
+                            {% for d in doctors %}
+                                <option value="{{ d.doctor_id }}">{{ d.name }} — {{ d.specialization }}</option>
+                            {% endfor %}
+                        </select>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="eaDate">Date <span class="required-mark">*</span></label>
+                        <input type="date" id="eaDate" name="appointment_date" class="form-control" required>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="eaTime">Time <span class="required-mark">*</span></label>
+                        <input type="time" id="eaTime" name="appointment_time" class="form-control" required>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="eaStatus">Status <span class="required-mark">*</span></label>
+                        <select id="eaStatus" name="status" class="form-control" required>
+                            {% for s in ['Scheduled', 'Confirmed', 'Completed', 'Cancelled'] %}
+                                <option value="{{ s }}">{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="eaReason">Reason / Visit Notes</label>
+                        <input type="text" id="eaReason" name="reason" class="form-control">
+                        <span class="field-error"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="editAppointmentModal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

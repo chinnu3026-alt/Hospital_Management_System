@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Management | HealthCare+{% endblock %}
+{% block heading %}Patient Management{% endblock %}
+{% block subheading %}Add, view, edit, search, and remove hospital patient records{% endblock %}
+
+{% block content %}
+<section class="card" id="add-patient">
+    <div class="card-header">
+        <div>
+            <h2>Add New Patient</h2>
+            <p>All required fields are validated before saving to MySQL</p>
+        </div>
+        <span class="badge badge-cyan">{{ patients|length }} Total Records</span>
+    </div>
+
+    <form action="{{ url_for('patients') }}" method="POST" class="form-grid" data-validate="patient">
+        <div class="form-group">
+            <label for="pName">Full Name <span class="required-mark">*</span></label>
+            <input type="text" id="pName" name="name" class="form-control"
+                   value="{{ form_data.get('name', '') }}"
+                   placeholder="e.g. Aarav Sharma" required>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="pAge">Age <span class="required-mark">*</span></label>
+            <input type="number" id="pAge" name="age" class="form-control"
+                   value="{{ form_data.get('age', '') }}"
+                   min="0" max="120" placeholder="e.g. 34" required>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="pGender">Gender <span class="required-mark">*</span></label>
+            <select id="pGender" name="gender" class="form-control" required>
+                <option value="">Select gender</option>
+                {% for g in ['Male', 'Female', 'Other'] %}
+                    <option value="{{ g }}" {% if form_data.get('gender') == g %}selected{% endif %}>{{ g }}</option>
+                {% endfor %}
+            </select>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="pPhone">Phone Number <span class="required-mark">*</span></label>
+            <input type="tel" id="pPhone" name="phone" class="form-control"
+                   value="{{ form_data.get('phone', '') }}"
+                   placeholder="e.g. +91 9876543210" required>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="pBlood">Blood Group</label>
+            <select id="pBlood" name="blood_group" class="form-control">
+                {% for bg in ['Unknown', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] %}
+                    <option value="{{ bg }}" {% if form_data.get('blood_group', 'Unknown') == bg %}selected{% endif %}>{{ bg }}</option>
+                {% endfor %}
+            </select>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="pDisease">Diagnosis / Condition <span class="required-mark">*</span></label>
+            <input type="text" id="pDisease" name="disease" class="form-control"
+                   value="{{ form_data.get('disease', '') }}"
+                   placeholder="e.g. Seasonal Fever" required>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group full">
+            <label for="pAddress">Residential Address <span class="required-mark">*</span></label>
+            <input type="text" id="pAddress" name="address" class="form-control"
+                   value="{{ form_data.get('address', '') }}"
+                   placeholder="Street, City, State" required>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-actions">
+            <button type="reset" class="btn btn-outline">Clear Form</button>
+            <button type="submit" class="btn btn-primary">+ Register Patient</button>
+        </div>
+    </form>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2>Patient Directory</h2>
+            <p>View details, edit records, or remove entries</p>
+        </div>
+    </div>
+
+    <form method="GET" action="{{ url_for('patients') }}" class="toolbar">
+        <input type="search" id="patientLiveSearch" name="search"
+               value="{{ search }}" class="form-control search-input"
+               placeholder="Search by name, phone, or diagnosis...">
+
+        <select name="gender" class="form-control filter-select" onchange="this.form.submit()">
+            <option value="">All Genders</option>
+            {% for g in ['Male', 'Female', 'Other'] %}
+                <option value="{{ g }}" {% if gender_filter == g %}selected{% endif %}>{{ g }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn btn-primary">Filter</button>
+        {% if search or gender_filter %}
+            <a href="{{ url_for('patients') }}" class="btn btn-outline">Reset</a>
+        {% endif %}
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Age / Gender</th>
+                    <th>Blood Group</th>
+                    <th>Phone</th>
+                    <th>Diagnosis</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="patientTableBody">
+                {% for p in patients %}
+                <tr data-search-row="true">
+                    <td><strong>#{{ p.patient_id }}</strong></td>
+                    <td>{{ p.name }}</td>
+                    <td>{{ p.age }} yrs • {{ p.gender }}</td>
+                    <td><span class="badge badge-cyan">{{ p.blood_group or 'Unknown' }}</span></td>
+                    <td>{{ p.phone }}</td>
+                    <td>{{ p.disease }}</td>
+                    <td>
+                        <div class="actions-cell">
+                            <button type="button"
+                                    class="btn btn-sm btn-view btn-view-patient"
+                                    data-id="{{ p.patient_id }}"
+                                    data-name="{{ p.name }}"
+                                    data-age="{{ p.age }}"
+                                    data-gender="{{ p.gender }}"
+                                    data-blood-group="{{ p.blood_group or 'Unknown' }}"
+                                    data-phone="{{ p.phone }}"
+                                    data-disease="{{ p.disease }}"
+                                    data-address="{{ p.address }}">
+                                View
+                            </button>
+                            <button type="button"
+                                    class="btn btn-sm btn-edit btn-edit-patient"
+                                    data-id="{{ p.patient_id }}"
+                                    data-name="{{ p.name }}"
+                                    data-age="{{ p.age }}"
+                                    data-gender="{{ p.gender }}"
+                                    data-blood-group="{{ p.blood_group or 'Unknown' }}"
+                                    data-phone="{{ p.phone }}"
+                                    data-disease="{{ p.disease }}"
+                                    data-address="{{ p.address }}">
+                                Edit
+                            </button>
+                            <form action="{{ url_for('delete_patient', patient_id=p.patient_id) }}"
+                                  method="POST" class="inline-form"
+                                  onsubmit="return confirm('Delete patient {{ p.name }}? Any linked appointments will also be deleted.');">
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+                <tr id="patientEmptyRow" {% if patients %}style="display:none;"{% endif %}>
+                    <td colspan="7" class="empty-state">No patient records found.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- VIEW PATIENT MODAL -->
+<div id="viewPatientModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="viewPatientTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="viewPatientTitle">Patient Record Details</h3>
+            <button type="button" class="modal-close" data-close-modal="viewPatientModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="detail-grid">
+                <div class="detail-box"><span>Patient ID</span><strong id="vpId"></strong></div>
+                <div class="detail-box"><span>Full Name</span><strong id="vpName"></strong></div>
+                <div class="detail-box"><span>Age</span><strong id="vpAge"></strong></div>
+                <div class="detail-box"><span>Gender</span><strong id="vpGender"></strong></div>
+                <div class="detail-box"><span>Blood Group</span><strong id="vpBlood"></strong></div>
+                <div class="detail-box"><span>Phone Number</span><strong id="vpPhone"></strong></div>
+                <div class="detail-box full"><span>Diagnosis / Condition</span><strong id="vpDisease"></strong></div>
+                <div class="detail-box full"><span>Address</span><strong id="vpAddress"></strong></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" data-close-modal="viewPatientModal">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT PATIENT MODAL -->
+<div id="editPatientModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editPatientTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="editPatientTitle">Edit Patient Record</h3>
+            <button type="button" class="modal-close" data-close-modal="editPatientModal">&times;</button>
+        </div>
+        <form id="editPatientForm" method="POST" data-validate="patient">
+            <div class="modal-body">
+                <div class="form-grid form-grid-2">
+                    <div class="form-group">
+                        <label for="epName">Full Name <span class="required-mark">*</span></label>
+                        <input type="text" id="epName" name="name" class="form-control" required>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="epAge">Age <span class="required-mark">*</span></label>
+                        <input type="number" id="epAge" name="age" min="0" max="120" class="form-control" required>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="epGender">Gender <span class="required-mark">*</span></label>
+                        <select id="epGender" name="gender" class="form-control" required>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="epBlood">Blood Group</label>
+                        <select id="epBlood" name="blood_group" class="form-control">
+                            {% for bg in ['Unknown', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] %}
+                                <option value="{{ bg }}">{{ bg }}</option>
+                            {% endfor %}
+                        </select>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="epPhone">Phone Number <span class="required-mark">*</span></label>
+                        <input type="tel" id="epPhone" name="phone" class="form-control" required>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="epDisease">Diagnosis / Condition <span class="required-mark">*</span></label>
+                        <input type="text" id="epDisease" name="disease" class="form-control" required>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group full">
+                        <label for="epAddress">Address <span class="required-mark">*</span></label>
+                        <input type="text" id="epAddress" name="address" class="form-control" required>
+                        <span class="field-error"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="editPatientModal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

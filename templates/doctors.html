@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+
+{% block title %}Doctor Management | HealthCare+{% endblock %}
+{% block heading %}Doctor Management{% endblock %}
+{% block subheading %}Add, view, edit, and manage medical specialists{% endblock %}
+
+{% block content %}
+<section class="card" id="add-doctor">
+    <div class="card-header">
+        <div>
+            <h2>Add New Doctor</h2>
+            <p>Register a medical specialist into the hospital roster</p>
+        </div>
+        <span class="badge badge-cyan">{{ doctors|length }} Total Doctors</span>
+    </div>
+
+    <form action="{{ url_for('doctors') }}" method="POST" class="form-grid" data-validate="doctor">
+        <div class="form-group">
+            <label for="dName">Doctor Name <span class="required-mark">*</span></label>
+            <input type="text" id="dName" name="name" class="form-control"
+                   value="{{ form_data.get('name', '') }}"
+                   placeholder="e.g. Dr. Priya Nair" required>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="dSpec">Specialization <span class="required-mark">*</span></label>
+            <input type="text" id="dSpec" name="specialization" class="form-control"
+                   value="{{ form_data.get('specialization', '') }}"
+                   placeholder="e.g. Cardiologist" required>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="dPhone">Phone Number <span class="required-mark">*</span></label>
+            <input type="tel" id="dPhone" name="phone" class="form-control"
+                   value="{{ form_data.get('phone', '') }}"
+                   placeholder="e.g. +91 9823456789" required>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="dEmail">Email Address</label>
+            <input type="email" id="dEmail" name="email" class="form-control"
+                   value="{{ form_data.get('email', '') }}"
+                   placeholder="e.g. priya.nair@hospital.org">
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="dSalary">Monthly Salary (₹) <span class="required-mark">*</span></label>
+            <input type="number" id="dSalary" name="salary" class="form-control"
+                   value="{{ form_data.get('salary', '') }}"
+                   min="0" step="0.01" placeholder="e.g. 120000" required>
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="dAvailability">Availability Schedule</label>
+            <input type="text" id="dAvailability" name="availability" class="form-control"
+                   value="{{ form_data.get('availability', 'Mon - Sat (9:00 AM - 5:00 PM)') }}"
+                   placeholder="e.g. Mon - Sat (9:00 AM - 5:00 PM)">
+            <span class="field-error"></span>
+        </div>
+
+        <div class="form-actions">
+            <button type="reset" class="btn btn-outline">Clear Form</button>
+            <button type="submit" class="btn btn-primary">+ Add Doctor</button>
+        </div>
+    </form>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2>Doctor Directory</h2>
+            <p>Inspect specialist profiles, update schedules, or remove records</p>
+        </div>
+    </div>
+
+    <form method="GET" action="{{ url_for('doctors') }}" class="toolbar">
+        <input type="search" id="doctorLiveSearch" name="search"
+               value="{{ search }}" class="form-control search-input"
+               placeholder="Search by doctor name, department, or phone...">
+
+        <select name="specialization" class="form-control filter-select" onchange="this.form.submit()">
+            <option value="">All Specializations</option>
+            {% for spec in specializations %}
+                <option value="{{ spec }}" {% if specialization_filter == spec %}selected{% endif %}>{{ spec }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn btn-primary">Filter</button>
+        {% if search or specialization_filter %}
+            <a href="{{ url_for('doctors') }}" class="btn btn-outline">Reset</a>
+        {% endif %}
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Doctor Name</th>
+                    <th>Specialization</th>
+                    <th>Phone</th>
+                    <th>Salary</th>
+                    <th>Availability</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="doctorTableBody">
+                {% for d in doctors %}
+                <tr data-search-row="true">
+                    <td><strong>#{{ d.doctor_id }}</strong></td>
+                    <td>{{ d.name }}</td>
+                    <td><span class="badge badge-cyan">{{ d.specialization }}</span></td>
+                    <td>{{ d.phone }}</td>
+                    <td>₹{{ "{:,.2f}".format(d.salary) }}</td>
+                    <td>{{ d.availability or 'Mon - Sat (9:00 AM - 5:00 PM)' }}</td>
+                    <td>
+                        <div class="actions-cell">
+                            <button type="button"
+                                    class="btn btn-sm btn-view btn-view-doctor"
+                                    data-id="{{ d.doctor_id }}"
+                                    data-name="{{ d.name }}"
+                                    data-specialization="{{ d.specialization }}"
+                                    data-phone="{{ d.phone }}"
+                                    data-email="{{ d.email or '' }}"
+                                    data-salary="{{ d.salary }}"
+                                    data-availability="{{ d.availability or 'Mon - Sat (9:00 AM - 5:00 PM)' }}">
+                                View
+                            </button>
+                            <button type="button"
+                                    class="btn btn-sm btn-edit btn-edit-doctor"
+                                    data-id="{{ d.doctor_id }}"
+                                    data-name="{{ d.name }}"
+                                    data-specialization="{{ d.specialization }}"
+                                    data-phone="{{ d.phone }}"
+                                    data-email="{{ d.email or '' }}"
+                                    data-salary="{{ d.salary }}"
+                                    data-availability="{{ d.availability or '' }}">
+                                Edit
+                            </button>
+                            <form action="{{ url_for('delete_doctor', doctor_id=d.doctor_id) }}"
+                                  method="POST" class="inline-form"
+                                  onsubmit="return confirm('Delete doctor {{ d.name }}? Any linked appointments will also be deleted.');">
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+                <tr id="doctorEmptyRow" {% if doctors %}style="display:none;"{% endif %}>
+                    <td colspan="7" class="empty-state">No doctor records found.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- VIEW DOCTOR MODAL -->
+<div id="viewDoctorModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="viewDoctorTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="viewDoctorTitle">Doctor Profile Details</h3>
+            <button type="button" class="modal-close" data-close-modal="viewDoctorModal">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="detail-grid">
+                <div class="detail-box"><span>Doctor ID</span><strong id="vdId"></strong></div>
+                <div class="detail-box"><span>Doctor Name</span><strong id="vdName"></strong></div>
+                <div class="detail-box"><span>Specialization</span><strong id="vdSpec"></strong></div>
+                <div class="detail-box"><span>Phone Number</span><strong id="vdPhone"></strong></div>
+                <div class="detail-box"><span>Email</span><strong id="vdEmail"></strong></div>
+                <div class="detail-box"><span>Monthly Salary</span><strong id="vdSalary"></strong></div>
+                <div class="detail-box full"><span>Availability Schedule</span><strong id="vdAvailability"></strong></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-primary" data-close-modal="viewDoctorModal">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT DOCTOR MODAL -->
+<div id="editDoctorModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editDoctorTitle">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 id="editDoctorTitle">Edit Doctor Profile</h3>
+            <button type="button" class="modal-close" data-close-modal="editDoctorModal">&times;</button>
+        </div>
+        <form id="editDoctorForm" method="POST" data-validate="doctor">
+            <div class="modal-body">
+                <div class="form-grid form-grid-2">
+                    <div class="form-group">
+                        <label for="edName">Doctor Name <span class="required-mark">*</span></label>
+                        <input type="text" id="edName" name="name" class="form-control" required>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="edSpec">Specialization <span class="required-mark">*</span></label>
+                        <input type="text" id="edSpec" name="specialization" class="form-control" required>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="edPhone">Phone Number <span class="required-mark">*</span></label>
+                        <input type="tel" id="edPhone" name="phone" class="form-control" required>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="edEmail">Email Address</label>
+                        <input type="email" id="edEmail" name="email" class="form-control">
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="edSalary">Salary (₹) <span class="required-mark">*</span></label>
+                        <input type="number" id="edSalary" name="salary" min="0" step="0.01" class="form-control" required>
+                        <span class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label for="edAvailability">Availability Schedule</label>
+                        <input type="text" id="edAvailability" name="availability" class="form-control">
+                        <span class="field-error"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" data-close-modal="editDoctorModal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

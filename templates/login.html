@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | HealthCare+ Hospital Management</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login-body">
+    <div class="login-card">
+        <div class="login-logo">
+            <div class="brand-icon">✚</div>
+            <h1>HealthCare<span>+</span></h1>
+            <p>Hospital Management &amp; Clinical Administration Portal</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-container">
+                    {% for category, message in messages %}
+                        <div class="alert {{ category }}">
+                            <span>{{ message }}</span>
+                            <button type="button" class="alert-close" aria-label="Close">&times;</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <form action="{{ url_for('login') }}" method="POST" class="login-form" data-validate="login">
+            <div class="form-group">
+                <label for="loginUsername">Username <span class="required-mark">*</span></label>
+                <input
+                    type="text"
+                    id="loginUsername"
+                    name="username"
+                    class="form-control"
+                    value="{{ username|default('') }}"
+                    placeholder="Enter username (e.g. admin)"
+                    autocomplete="username"
+                    required
+                >
+                <span class="field-error"></span>
+            </div>
+
+            <div class="form-group">
+                <label for="loginPassword">Password <span class="required-mark">*</span></label>
+                <div class="password-wrap">
+                    <input
+                        type="password"
+                        id="loginPassword"
+                        name="password"
+                        class="form-control"
+                        placeholder="Enter password"
+                        autocomplete="current-password"
+                        required
+                    >
+                    <button type="button" id="togglePasswordBtn" class="toggle-password">Show</button>
+                </div>
+                <span class="field-error"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary login-submit">
+                Sign In to Dashboard →
+            </button>
+        </form>
+
+        <div class="login-hint">
+            Default Admin Credentials: <strong>admin</strong> / <strong>admin123</strong>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | HealthCare+{% endblock %}
+{% block heading %}Hospital Dashboard{% endblock %}
+{% block subheading %}Real-time overview of patients, doctors, and appointments{% endblock %}
+
+{% block content %}
+<section class="hero-banner">
+    <div>
+        <h2>Welcome back, {{ session.get('full_name', 'Administrator') }}</h2>
+        <p>Monitor patient intake, coordinate medical specialists, and keep daily appointments running smoothly from one unified workspace.</p>
+    </div>
+    <div class="hero-actions">
+        <a href="{{ url_for('patients') }}#add-patient" class="btn btn-white">+ Add Patient</a>
+        <a href="{{ url_for('appointments') }}#book-appointment" class="btn btn-white">+ Book Appointment</a>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Total Patients</div>
+            <div class="stat-value">{{ total_patients }}</div>
+            <div class="stat-meta">Registered in MySQL</div>
+        </div>
+        <div class="stat-icon">👥</div>
+    </div>
+
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Total Doctors</div>
+            <div class="stat-value">{{ total_doctors }}</div>
+            <div class="stat-meta">Active Specialists</div>
+        </div>
+        <div class="stat-icon">🩺</div>
+    </div>
+
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Total Appointments</div>
+            <div class="stat-value">{{ total_appointments }}</div>
+            <div class="stat-meta">{{ upcoming_appointments }} active upcoming</div>
+        </div>
+        <div class="stat-icon">📅</div>
+    </div>
+
+    <div class="stat-card">
+        <div>
+            <div class="stat-label">Completed Visits</div>
+            <div class="stat-value">{{ completed_appointments }}</div>
+            <div class="stat-meta">Consultations finished</div>
+        </div>
+        <div class="stat-icon">✅</div>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h2>Quick Navigation</h2>
+            <p>Jump directly to any management module</p>
+        </div>
+    </div>
+    <div class="quick-actions-grid">
+        <a href="{{ url_for('patients') }}" class="quick-tile">
+            <strong>👥 Manage Patients</strong>
+            <span>Register, view, edit, and maintain patient records.</span>
+        </a>
+        <a href="{{ url_for('doctors') }}" class="quick-tile">
+            <strong>🩺 Manage Doctors</strong>
+            <span>Maintain doctor profiles, departments, and schedules.</span>
+        </a>
+        <a href="{{ url_for('appointments') }}" class="quick-tile">
+            <strong>📅 Manage Appointments</strong>
+            <span>Schedule visits, avoid conflicts, and update status.</span>
+        </a>
+    </div>
+</section>
+
+<div class="dashboard-grid">
+    <section class="card">
+        <div class="card-header">
+            <div>
+                <h2>Recent Appointments</h2>
+                <p>Latest scheduled and completed consultations</p>
+            </div>
+            <a href="{{ url_for('appointments') }}" class="btn btn-outline btn-sm">View All →</a>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Patient</th>
+                        <th>Doctor</th>
+                        <th>Date &amp; Time</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for appt in recent_appointments %}
+                    <tr>
+                        <td><strong>{{ appt.patient_name }}</strong></td>
+                        <td>
+                            {{ appt.doctor_name }}
+                            <br><small style="color:#64748b;">{{ appt.specialization }}</small>
+                        </td>
+                        <td>{{ appt.date_str }}<br><small style="color:#64748b;">{{ appt.time_display }}</small></td>
+                        <td>
+                            <span class="badge badge-{{ appt.status|lower }}">{{ appt.status }}</span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="empty-state">No appointments booked yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div style="display:flex; flex-direction:column; gap:24px;">
+        <section class="card" style="margin-bottom:0;">
+            <div class="card-header">
+                <div>
+                    <h2>Recent Patients</h2>
+                    <p>Newly registered records</p>
+                </div>
+                <a href="{{ url_for('patients') }}" class="btn btn-outline btn-sm">Manage →</a>
+            </div>
+            <div class="mini-list">
+                {% for p in recent_patients %}
+                <div class="mini-item">
+                    <div>
+                        <strong>{{ p.name }}</strong>
+                        <span>{{ p.age }} yrs • {{ p.gender }} • {{ p.disease }}</span>
+                    </div>
+                    <span class="badge badge-cyan">#{{ p.patient_id }}</span>
+                </div>
+                {% else %}
+                <div class="empty-state">No patients registered yet.</div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="card" style="margin-bottom:0;">
+            <div class="card-header">
+                <div>
+                    <h2>Doctors Overview</h2>
+                    <p>Active specialist workload</p>
+                </div>
+                <a href="{{ url_for('doctors') }}" class="btn btn-outline btn-sm">Manage →</a>
+            </div>
+            <div class="mini-list">
+                {% for d in top_doctors %}
+                <div class="mini-item">
+                    <div>
+                        <strong>{{ d.name }}</strong>
+                        <span>{{ d.specialization }}</span>
+                    </div>
+                    <span class="badge badge-scheduled">{{ d.appt_count }} appts</span>
+                </div>
+                {% else %}
+                <div class="empty-state">No doctors added yet.</div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}
